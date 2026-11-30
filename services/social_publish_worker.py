@@ -189,6 +189,49 @@ def publish_due_posts() -> int:
             if due is None or due > now:
                 continue
 
+            # Catalog imports are inventory operations, not approved campaigns.
+            # Quarantine the known bulk template even if it was already scheduled.
+            body = " ".join(str(post.body or "").lower().split())
+            if (
+                str(post.source or "").startswith("firstparty:")
+                and "new drop from pitmark racing co." in body
+                and "is live now" in body
+                and "/products/" in body
+            ):
+                post.status = "pending"
+                post.risk = "needs_review"
+                post.scheduled_for = None
+                post.updated_at = utcnow()
+                db.commit()
+                log.warning("CATALOG_AUTO_PUBLISH_BLOCKED post=%s platform=%s source=%s", post.id, platform, post.source)
+                continue
+
+            # Enforce actual Instagram publishes, not just planned slot spacing.
+            if platform == "instagram":
+                try:
+                    zone = ZoneInfo(settings.pitmark_timezone)
+                except Exception:
+                    zone = ZoneInfo("America/New_York")
+                local_now = now.astimezone(zone)
+                if _automatic_social_source(post.source) and not 8 <= local_now.hour < 22:
+                    continue
+                times = []
+                for previous in db.scalars(select(SocialPost).where(
+                    SocialPost.platform == "instagram",
+                    SocialPost.status == "published",
+                )).all():
+                    when = previous.updated_at or previous.created_at
+                    if when:
+                        if when.tzinfo is None:
+                            when = when.replace(tzinfo=timezone.utc)
+                        times.append(when.astimezone(timezone.utc))
+                if (
+                    sum(t.astimezone(zone).date() == local_now.date() for t in times) >= 3
+                    or (times and (now - max(times)).total_seconds() < 7200)
+                ):
+                    log.warning("INSTAGRAM_PACING_BLOCKED post=%s source=%s", post.id, post.source)
+                    continue
+
             quality = assess_automatic_post_quality(
                 platform=platform,
                 title=post.title,
