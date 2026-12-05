@@ -89,7 +89,7 @@ def race_center_community_search(request: Request, q: str = "", limit: int = 24)
                     else ("grassroots" if item.get("grassroots") else "")
                 )
                 photo_url = (
-                    f"/api/public/race-center/driver-photo/{quote(str(series_key), safe='')}/{quote(str(item.get('name')), safe='')}"
+                    f"/api/public/race-center/driver-thumbnail/{quote(str(series_key), safe='')}/{quote(str(item.get('name')), safe='')}"
                     if series_key and item.get("name")
                     else ""
                 )
