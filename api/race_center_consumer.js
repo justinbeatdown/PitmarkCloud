@@ -108,7 +108,7 @@
 
   function driverPhotoUrl(item){
     const series=(item?.series&&item.series[0]&&item.series[0].series_key)||(item?.grassroots?'grassroots':'');
-    return item?.photo_url?'/api/public/race-center/driver-photo/'+encodeURIComponent(String(series||''))+'/'+encodeURIComponent(String(item?.name||'')):'';
+    return item?.photo_url?'/api/public/race-center/driver-thumbnail/'+encodeURIComponent(String(series||''))+'/'+encodeURIComponent(String(item?.name||'')):'';
   }
 
   function consumerMedia(url,title){

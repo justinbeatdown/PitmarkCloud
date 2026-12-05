@@ -397,7 +397,7 @@ const identityText=row=>{
 };
 
 const driverProfileHref=(seriesKey,name)=>'/race-center/driver/'+encodeURIComponent(String(seriesKey||''))+'/'+encodeURIComponent(String(name||''));
-const driverPhotoHref=(seriesKey,name)=>'/api/public/race-center/driver-photo/'+encodeURIComponent(String(seriesKey||''))+'/'+encodeURIComponent(String(name||''));
+const driverPhotoHref=(seriesKey,name,fullSize=false)=>'/api/public/race-center/'+(fullSize?'driver-photo/':'driver-thumbnail/')+encodeURIComponent(String(seriesKey||''))+'/'+encodeURIComponent(String(name||''));
 
 function driverDirectoryRows(){
   const rows=[];
@@ -464,7 +464,7 @@ function driverInitials(name){
 
 function driverPortrait(driver,large=false){
   if(driver.photo_url){
-    return '<img class="driver-photo'+(large?' is-large':'')+'" src="'+esc(driverPhotoHref(driver.series_key,driver.name))+'" alt="'+esc(driver.name)+'" loading="lazy" decoding="async">';
+    return '<img class="driver-photo'+(large?' is-large':'')+'" src="'+esc(driverPhotoHref(driver.series_key,driver.name,large))+'" alt="'+esc(driver.name)+'" loading="lazy" decoding="async">';
   }
   return '<span class="driver-photo driver-photo-fallback'+(large?' is-large':'')+'">'+esc(driverInitials(driver.name))+'</span>';
 }
@@ -485,10 +485,10 @@ function applyDriverIdentityToCards(seriesKey,driverName,payload){
     if(payload.photo_use_allowed&&payload.photo_url&&currentPhoto){
       const img=document.createElement('img');
       img.className='driver-photo';
-      img.src=driverPhotoHref(seriesKey,driverName);
       img.alt=String(driverName||'Driver');
       img.loading='lazy';
       img.decoding='async';
+      img.src=driverPhotoHref(seriesKey,driverName);
       currentPhoto.replaceWith(img);
     }
     const identity=card.querySelector('.driver-directory-main small');
