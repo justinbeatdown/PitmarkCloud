@@ -6,7 +6,6 @@ import os
 from services.first_party_content import process_pending
 from services.first_party_media import reconcile_first_party_drafts
 from services.first_party_sources import (
-    scan_blogs,
     scan_outreach,
     scan_products,
     scan_prt_milestone,
@@ -33,7 +32,7 @@ def scan_and_generate() -> dict:
     scanners = {
         "shopify_products": scan_products,
         "prt_release": scan_prt_release,
-        "blogs": scan_blogs,
+        # Shopify article promotion is managed in Metricool.
         "outreach": scan_outreach,
         "prt_milestone": scan_prt_milestone,
         "street_team_milestone": scan_street_milestone,
