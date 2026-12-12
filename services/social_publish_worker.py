@@ -10,6 +10,8 @@ from sqlalchemy import select
 from services.control_center import SocialPost, utcnow
 from services import persistent_store
 from services.database import SessionLocal
+from services.first_party_models import FirstPartyEvent
+from services.social_daily_campaign import DailyCampaign
 from services.meta_publish_service import facebook_configured, instagram_configured, publish_facebook_post, publish_instagram_post
 from services.x_publish_service import configured as x_configured, publish_x_post
 from services.social_asset_pool import choose_asset, mark_used, sync_shopify_images
@@ -48,6 +50,32 @@ def _automatic_social_source(source: str | None) -> bool:
         or raw.startswith("firstparty:")
         or raw.startswith("intelligence:")
         or raw == "control_center:auto"
+    )
+
+
+def _automatic_article_share(db, post) -> bool:
+    """Keep automatic article promotion in Metricool, not this publisher."""
+    source, _, key = str(post.source or "").strip().partition(":")
+    if source not in {"firstparty", "dailycampaign"}:
+        return False
+
+    if key.isdecimal():
+        if source == "firstparty":
+            event = db.get(FirstPartyEvent, int(key))
+            if event is not None:
+                return event.event_type == "blog_publish"
+        else:
+            campaign = db.get(DailyCampaign, int(key))
+            if campaign is not None:
+                return campaign.topic_type == "blog_publish"
+
+    # Older rows can outlive their source record. Match only the known
+    # first-party fallback promoting a Pitmark article, not arbitrary link copy.
+    body = " ".join(str(post.body or "").casefold().split())
+    return (
+        source == "firstparty"
+        and body.startswith("new on pitmark:")
+        and "https://pitmarkracing.com/blogs/" in body
     )
 
 
@@ -178,6 +206,15 @@ def publish_due_posts() -> int:
         _recover_missing_title_regression(db, now)
         rows = list(db.scalars(select(SocialPost).where(SocialPost.status == "scheduled", SocialPost.platform.in_(["facebook", "instagram", "x"])).order_by(SocialPost.id.asc())).all())
         for post in rows:
+            if _automatic_article_share(db, post):
+                post.status = "pending"
+                post.risk = "needs_review"
+                post.scheduled_for = None
+                post.updated_at = utcnow()
+                db.commit()
+                log.info("AUTOMATIC_ARTICLE_SHARE_HELD post=%s platform=%s source=%s", post.id, post.platform, post.source)
+                continue
+
             if not settings.social_operator_enabled and _automatic_social_source(post.source):
                 log.info("Skipping automatic social post %s because Social Operations is disabled", post.id)
                 continue
