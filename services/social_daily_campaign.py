@@ -24,7 +24,6 @@ REQUIRED_IG_SLIDES = 6
 REQUIRED_VERTICAL_ASSETS = 4
 ELIGIBLE_EVENT_TYPES = (
     "prt_release",
-    "blog_publish",
     "shopify_product",
     "partnership",
     "prt_milestone",
@@ -33,7 +32,6 @@ ELIGIBLE_EVENT_TYPES = (
 )
 _EVENT_PRIORITY = {
     "prt_release": 100,
-    "blog_publish": 90,
     "partnership": 80,
     "prt_milestone": 75,
     "shopify_product": 70,
