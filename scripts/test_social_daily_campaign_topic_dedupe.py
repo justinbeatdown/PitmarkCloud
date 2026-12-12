@@ -35,7 +35,7 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
         runtime_key = "prt_release_last_announced_version"
         first_party_key = "prt_manifest_version"
         release_key = "test:dedupe:prt_release:0.16.82"
-        blog_key = "test:dedupe:blog:fresh"
+        partner_key = "test:dedupe:partnership:fresh"
 
         with SessionLocal() as db:
             old_runtime = db.get(persistent_store.RuntimeStateRow, runtime_key)
@@ -43,7 +43,7 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
             old_first = db.get(FirstPartyState, first_party_key)
             old_first_value = old_first.value if old_first else None
             db.execute(delete(DailyCampaign).where(DailyCampaign.day_key == previous_day))
-            db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, blog_key])))
+            db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, partner_key])))
             db.commit()
 
         persistent_store.set_runtime_state(runtime_key, "0.16.82")
@@ -65,18 +65,18 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
                 created_at=now,
                 updated_at=now,
             )
-            blog_event = FirstPartyEvent(
-                event_key=blog_key,
-                event_type="blog_publish",
+            partner_event = FirstPartyEvent(
+                event_key=partner_key,
+                event_type="partnership",
                 title="Fresh Racing Culture Story",
                 summary="A fresh verified story.",
-                url="https://pitmarkracing.com/blogs/racing-culture/fresh-dedupe-test",
+                url="https://pitmarkracing.com/pages/partnerships",
                 payload_json="{}",
                 status="processed",
                 created_at=now,
                 updated_at=now,
             )
-            db.add_all([release_event, blog_event])
+            db.add_all([release_event, partner_event])
             db.flush()
             db.add(DailyCampaign(
                 day_key=previous_day,
@@ -92,12 +92,12 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
 
         try:
             topic = select_campaign_topic(now)
-            self.assertEqual(topic["topic_type"], "blog_publish")
+            self.assertEqual(topic["topic_type"], "partnership")
             self.assertEqual(topic["title"], "Fresh Racing Culture Story")
         finally:
             with SessionLocal() as db:
                 db.execute(delete(DailyCampaign).where(DailyCampaign.day_key == previous_day))
-                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, blog_key])))
+                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, partner_key])))
                 runtime = db.get(persistent_store.RuntimeStateRow, runtime_key)
                 if old_runtime_value is None:
                     if runtime is not None:
@@ -171,7 +171,7 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
         runtime_key = "prt_release_last_announced_version"
         first_party_key = "prt_manifest_version"
         release_key = "test:selfheal:prt_release:0.16.82"
-        blog_key = "test:selfheal:blog:fresh"
+        partner_key = "test:selfheal:partnership:fresh"
 
         with SessionLocal() as db:
             old_runtime = db.get(persistent_store.RuntimeStateRow, runtime_key)
@@ -185,7 +185,7 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
                 db.execute(delete(SocialPost).where(SocialPost.source == f"dailycampaign:{row.id}"))
                 db.execute(delete(DailyCampaignAsset).where(DailyCampaignAsset.campaign_id == row.id))
                 db.execute(delete(DailyCampaign).where(DailyCampaign.id == row.id))
-            db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, blog_key])))
+            db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, partner_key])))
             db.commit()
 
         persistent_store.set_runtime_state(runtime_key, "0.16.82")
@@ -207,18 +207,18 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
                 created_at=now,
                 updated_at=now,
             )
-            blog_event = FirstPartyEvent(
-                event_key=blog_key,
-                event_type="blog_publish",
+            partner_event = FirstPartyEvent(
+                event_key=partner_key,
+                event_type="partnership",
                 title="Replacement Racing Culture Story",
                 summary="A distinct verified story.",
-                url="https://pitmarkracing.com/blogs/racing-culture/replacement-self-heal-test",
+                url="https://pitmarkracing.com/pages/partnerships",
                 payload_json="{}",
                 status="processed",
                 created_at=now,
                 updated_at=now,
             )
-            db.add_all([release_event, blog_event])
+            db.add_all([release_event, partner_event])
             db.flush()
             prior = DailyCampaign(
                 day_key=previous_day,
@@ -255,14 +255,14 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
         try:
             campaign = ensure_daily_campaign(now)
             self.assertEqual(campaign["day_key"], current_day)
-            self.assertEqual(campaign["topic_type"], "blog_publish")
+            self.assertEqual(campaign["topic_type"], "partnership")
             self.assertEqual(campaign["title"], "Replacement Racing Culture Story")
             with SessionLocal() as db:
                 current_rows = list(
                     db.scalars(select(DailyCampaign).where(DailyCampaign.day_key == current_day)).all()
                 )
                 self.assertEqual(len(current_rows), 1)
-                self.assertEqual(current_rows[0].topic_type, "blog_publish")
+                self.assertEqual(current_rows[0].topic_type, "partnership")
                 self.assertEqual(current_rows[0].title, "Replacement Racing Culture Story")
                 duplicate_posts = list(
                     db.scalars(select(SocialPost).where(SocialPost.source == f"dailycampaign:{duplicate_id}")).all()
@@ -277,7 +277,7 @@ class DailyCampaignTopicDedupeTests(unittest.TestCase):
                     db.execute(delete(SocialPost).where(SocialPost.source == f"dailycampaign:{row.id}"))
                     db.execute(delete(DailyCampaignAsset).where(DailyCampaignAsset.campaign_id == row.id))
                     db.execute(delete(DailyCampaign).where(DailyCampaign.id == row.id))
-                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, blog_key])))
+                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([release_key, partner_key])))
                 runtime = db.get(persistent_store.RuntimeStateRow, runtime_key)
                 if old_runtime_value is None:
                     if runtime is not None:

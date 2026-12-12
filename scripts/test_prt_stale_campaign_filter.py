@@ -26,14 +26,14 @@ class StalePrtCampaignFilterTests(unittest.TestCase):
         DailyCampaign.__table__.create(bind=engine, checkfirst=True)
         DailyCampaignAsset.__table__.create(bind=engine, checkfirst=True)
 
-    def test_stale_prt_release_event_does_not_beat_fresh_blog(self):
+    def test_stale_prt_release_event_does_not_beat_fresh_partnership(self):
         from services.social_daily_campaign import select_campaign_topic
 
         now = datetime(2099, 1, 2, 12, 0, tzinfo=timezone.utc)
         runtime_key = "prt_release_last_announced_version"
         first_party_key = "prt_manifest_version"
         stale_key = "test:prt_release:0.16.76"
-        blog_key = "test:blog:fresh"
+        partner_key = "test:partnership:fresh"
 
         with SessionLocal() as db:
             old_runtime = db.get(persistent_store.RuntimeStateRow, runtime_key)
@@ -60,11 +60,11 @@ class StalePrtCampaignFilterTests(unittest.TestCase):
                 updated_at=now,
             ))
             db.add(FirstPartyEvent(
-                event_key=blog_key,
-                event_type="blog_publish",
-                title="Fresh Racing Culture Story",
-                summary="Fresh verified Pitmark story.",
-                url="https://pitmarkracing.com/blogs/racing-culture/test",
+                event_key=partner_key,
+                event_type="partnership",
+                title="Fresh Pitmark Partnership",
+                summary="Fresh verified Pitmark partnership.",
+                url="https://pitmarkracing.com/pages/partnerships",
                 payload_json="{}",
                 status="processed",
                 created_at=now,
@@ -74,11 +74,11 @@ class StalePrtCampaignFilterTests(unittest.TestCase):
 
         try:
             topic = select_campaign_topic(now)
-            self.assertEqual(topic["topic_type"], "blog_publish")
-            self.assertEqual(topic["title"], "Fresh Racing Culture Story")
+            self.assertEqual(topic["topic_type"], "partnership")
+            self.assertEqual(topic["title"], "Fresh Pitmark Partnership")
         finally:
             with SessionLocal() as db:
-                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([stale_key, blog_key])))
+                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([stale_key, partner_key])))
                 runtime = db.get(persistent_store.RuntimeStateRow, runtime_key)
                 if old_runtime_value is None:
                     if runtime is not None:
@@ -101,7 +101,7 @@ class StalePrtCampaignFilterTests(unittest.TestCase):
         runtime_key = "prt_release_last_announced_version"
         first_party_key = "prt_manifest_version"
         stale_key = "test:reset:prt_release:0.16.76"
-        blog_key = "test:reset:blog:fresh"
+        partner_key = "test:reset:partnership:fresh"
         upload_token = "test-stale-campaign-upload"
 
         with SessionLocal() as db:
@@ -132,18 +132,18 @@ class StalePrtCampaignFilterTests(unittest.TestCase):
                 created_at=now,
                 updated_at=now,
             )
-            blog_event = FirstPartyEvent(
-                event_key=blog_key,
-                event_type="blog_publish",
-                title="Correct Fresh Story",
+            partner_event = FirstPartyEvent(
+                event_key=partner_key,
+                event_type="partnership",
+                title="Correct Fresh Partnership",
                 summary="Fresh campaign source.",
-                url="https://pitmarkracing.com/blogs/racing-culture/correct",
+                url="https://pitmarkracing.com/pages/partnerships",
                 payload_json="{}",
                 status="processed",
                 created_at=now,
                 updated_at=now,
             )
-            db.add_all([stale_event, blog_event])
+            db.add_all([stale_event, partner_event])
             db.flush()
 
             stale_campaign = DailyCampaign(
@@ -195,8 +195,8 @@ class StalePrtCampaignFilterTests(unittest.TestCase):
 
         try:
             campaign = ensure_daily_campaign(now)
-            self.assertEqual(campaign["topic_type"], "blog_publish")
-            self.assertEqual(campaign["title"], "Correct Fresh Story")
+            self.assertEqual(campaign["topic_type"], "partnership")
+            self.assertEqual(campaign["title"], "Correct Fresh Partnership")
             self.assertNotEqual(campaign["title"], "PRT v0.16.76 released")
             with SessionLocal() as db:
                 old_assets = list(db.scalars(select(DailyCampaignAsset).where(DailyCampaignAsset.campaign_id == old_campaign_id)).all())
@@ -214,7 +214,7 @@ class StalePrtCampaignFilterTests(unittest.TestCase):
                 db.execute(delete(SocialAsset).where(SocialAsset.source_ref.like(f"dailycampaign:{old_campaign_id}:%")))
                 db.execute(delete(SocialAssetUpload).where(SocialAssetUpload.public_token == upload_token))
                 db.execute(delete(DailyCampaign).where(DailyCampaign.day_key == day_key))
-                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([stale_key, blog_key])))
+                db.execute(delete(FirstPartyEvent).where(FirstPartyEvent.event_key.in_([stale_key, partner_key])))
                 runtime = db.get(persistent_store.RuntimeStateRow, runtime_key)
                 if old_runtime_value is None:
                     if runtime is not None:
