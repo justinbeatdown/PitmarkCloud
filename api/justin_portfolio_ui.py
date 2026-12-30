@@ -13,6 +13,7 @@ ASSETS = {
     "racing-tools.jpg": "image/jpeg",
     "inkworks.jpg": "image/jpeg",
     "sim-racing.jpg": "image/jpeg",
+    "family-photo.webp": "image/webp",
     "Justin_Olson_Customer_Operations.pdf": "application/pdf",
     "Justin_Olson_Community_Management.pdf": "application/pdf",
     "Justin_Olson_Trust_and_Safety.pdf": "application/pdf",
