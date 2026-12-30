@@ -1,10 +1,17 @@
 from html.parser import HTMLParser
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api import justin_portfolio_ui
 from utils.security import SecurityHeadersMiddleware
+
+# Avoid API package initialization, which intentionally loads unrelated app services.
+_spec = spec_from_file_location('justin_portfolio_ui', Path(__file__).resolve().parents[1] / 'api' / 'justin_portfolio_ui.py')
+assert _spec and _spec.loader
+justin_portfolio_ui = module_from_spec(_spec)
+_spec.loader.exec_module(justin_portfolio_ui)
 
 
 class AssetLinks(HTMLParser):
