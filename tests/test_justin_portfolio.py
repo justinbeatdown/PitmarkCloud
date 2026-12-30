@@ -35,6 +35,8 @@ def test_public_portfolio_isolated_routes_and_security():
     response = client.get("/justin/")
     assert response.status_code == 200
     assert "Justin Olson" in response.text
+    assert 'src="assets/family-photo.webp"' in response.text
+    assert 'src="assets/sim-racing.jpg"' not in response.text
     assert "724-944" not in response.text
     policy = response.headers["content-security-policy"]
     assert "script-src 'self'" in policy and "style-src 'self'" in policy
@@ -48,6 +50,9 @@ def test_public_portfolio_isolated_routes_and_security():
         if path.endswith(".pdf"):
             assert asset.content.startswith(b"%PDF")
             assert "attachment" in asset.headers["content-disposition"]
+        if path.endswith(".webp"):
+            assert asset.headers["content-type"] == "image/webp"
+            assert asset.content.startswith(b"RIFF") and asset.content[8:12] == b"WEBP"
         if path.endswith(".jpg"):
             assert asset.content.startswith(b"\xff\xd8")
     assert client.get("/justin/assets/not-public.txt").status_code == 404
