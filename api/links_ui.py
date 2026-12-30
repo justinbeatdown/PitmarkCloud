@@ -6,7 +6,7 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response, RedirectResponse
 
-from api import partner_ui
+from api import partner_ui, justin_portfolio_ui
 from services.prt_analytics import record_campaign_link
 
 router = APIRouter()
@@ -277,3 +277,6 @@ def pitmark_links_css():
 # Keep public partner onboarding beside the public links hub so the same Cloud
 # service exposes one stable, shareable Partner Paddock without Control Center auth.
 router.include_router(partner_ui.router)
+
+# Isolated public portfolio, without Control Center authentication.
+router.include_router(justin_portfolio_ui.router)

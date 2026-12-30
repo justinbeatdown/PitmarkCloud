@@ -90,7 +90,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 "base-uri 'none'; form-action 'none'; img-src 'none'; script-src 'none'"
             )
         elif (
-            request.url.path.startswith(("/prt", "/links", "/partners", "/partner-guide", "/standings", "/race-center"))
+            request.url.path.startswith(("/prt", "/links", "/justin/", "/partners", "/partner-guide", "/standings", "/race-center"))
             or (
                 (request.url.hostname or "").lower().rstrip(".") == "racecenter.pitmarkracing.com"
                 and not request.url.path.startswith("/api/")
